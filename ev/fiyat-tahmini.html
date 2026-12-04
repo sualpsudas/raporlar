@@ -90,7 +90,7 @@ td:last-child,th:last-child{text-align:right}
 
 <section id="a3" hidden aria-labelledby="h1c"><h2 id="h1c" tabindex="-1">3. Ayrıntılar</h2>
 <p class="yerozet"><span class="yoz"></span><button type="button" data-git="2">Evi değiştir</button></p>
-<p class="not">Bilmediklerini "Bilmiyorum" bırakabilirsin; ne kadar çok bilgi, o kadar iyi tahmin.</p>
+<p class="not">Bilmediklerini "Bilmiyorum" seçebilirsin; ama site, asansör ve bina yaşı fiyatı belirgin etkiler: bilmiyorsan tahmin daha belirsiz olur.</p>
 <div class="izgara">
 <label><span>Banyo sayısı</span><select id="banyo"></select></label>
 <label><span>Site içinde mi</span><select id="site"></select></label>
@@ -127,11 +127,10 @@ function $(i){return document.getElementById(i)}
 function sec(id,liste,bos,varsayilan){var s=$(id),h='';if(bos)h+='<option value="">'+bos+'</option>';
  liste.forEach(function(x,i){h+='<option value="'+i+'">'+x[0]+'</option>'});s.innerHTML=h;if(varsayilan!=null)s.value=varsayilan}
 sec('oda',ODA,null,2);sec('kat',KAT,null,5);
-(function(){var b=[['Bilmiyorum','']];for(var i=1;i<=40;i++)b.push([i+' kat',i]);var s=$('binakat'),h='';b.forEach(function(x){h+='<option value="'+x[1]+'">'+x[0]+'</option>'});s.innerHTML=h;s.value='8'})();
-sec('yas',YAS,null,0);
+(function(){var b=[['Bilmiyorum','']];for(var i=1;i<=40;i++)b.push([i+' kat',i]);var s=$('binakat'),h='';b.forEach(function(x){h+='<option value="'+x[1]+'">'+x[0]+'</option>'});s.innerHTML=h;s.value=''})();
+sec('yas',YAS,'Seç',null);$('yas').value='';
 (function(){var s=$('banyo'),h='<option value="">Bilmiyorum</option>';for(var i=1;i<=5;i++)h+='<option value="'+i+'">'+i+'</option>';s.innerHTML=h;s.value='1'})();
-['site','asansor','balkon'].forEach(function(id){$(id).innerHTML='<option value="">Bilmiyorum</option><option value="1">Evet</option><option value="0">Hayır</option>'});
-$('asansor').value='1';$('balkon').value='1';$('site').value='0';
+['site','asansor','balkon'].forEach(function(id){$(id).innerHTML='<option value="s" selected disabled>Seç</option><option value="">Bilmiyorum</option><option value="1">Evet</option><option value="0">Hayır</option>'});
 $('kutu').innerHTML=KUTU.map(function(k){return '<label><input type="checkbox" data-k="'+k[0]+'">'+k[1]+'</label>'}).join('');
 
 function tl(v){return Math.round(v).toLocaleString('tr-TR')}
@@ -276,8 +275,9 @@ function git(n){['a1','a2','a3','sonuc'].forEach(function(id,i){$(id).hidden=(i+
  window.scrollTo({top:0,behavior:'smooth'});$(h).focus({preventScroll:true})}
 [].forEach.call(document.querySelectorAll('[data-git]'),function(b){b.addEventListener('click',function(){git(+b.getAttribute('data-git'))})});
 $('ileri1').addEventListener('click',function(){if(nokta)git(2)});
-$('ileri2').addEventListener('click',function(){var m=$('m2'),v=+m.value;if(!(v>=25&&v<=400)){m.setCustomValidity('Metrekare 25 ile 400 arasında olmalı.');m.reportValidity();return}m.setCustomValidity('');git(3)});
+$('ileri2').addEventListener('click',function(){var y=$('yas');if(y.value===''){y.setCustomValidity('Bina yaşını seç.');y.reportValidity();return}y.setCustomValidity('');var m=$('m2'),v=+m.value;if(!(v>=25&&v<=400)){m.setCustomValidity('Metrekare 25 ile 400 arasında olmalı.');m.reportValidity();return}m.setCustomValidity('');git(3)});
 $('m2').addEventListener('input',function(){this.setCustomValidity('')});
+['yas','site','asansor','balkon'].forEach(function(id){$(id).addEventListener('change',function(){this.setCustomValidity('')})});
 
 var yuk=0;
 function hazir(){if(++yuk<2)return;window.__test.kol=M.kolon;$('hesapla').disabled=false;$('hesapla').textContent='Fiyatı tahmin et';
@@ -285,6 +285,8 @@ function hazir(){if(++yuk<2)return;window.__test.kol=M.kolon;$('hesapla').disabl
 fetch('tahmin-ref.json').then(function(r){return r.json()}).then(function(j){D=j;hazir()});
 fetch('tahmin-model.json').then(function(r){return r.json()}).then(function(j){M=j;hazir()});
 haritaKur();
-$('hesapla').addEventListener('click',function(){if(!nokta){git(1);return}var g=formdan();goster(g,tahmin(g))});
+$('hesapla').addEventListener('click',function(){if(!nokta){git(1);return}
+ for(var q=0,L3=['site','asansor','balkon'];q<L3.length;q++){var e=$(L3[q]);if(e.value==='s'){e.setCustomValidity('Bir seçenek seç (bilmiyorsan "Bilmiyorum").');e.reportValidity();return}e.setCustomValidity('')}
+var g=formdan();goster(g,tahmin(g))});
 window.__test={kol:null,agac:function(k,x){return agacTopla(M.agac[k],x)},tahmin:function(g){return tahmin(g)},hazir:function(){return !!(D&&M)}};
 </script></body></html>

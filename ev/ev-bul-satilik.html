@@ -1088,7 +1088,7 @@ function kiraCiz(){var k=$('kirakutu');if(k)k.checked=S.kira;if(!EH)return;
  if(EHKR){EH.removeLayer(EHKR);EHKR=null}KIRA_MED=KIRA_ESIK=null;
  if(!S.kira){kiraLejant();return}
  sinirYukle(function(){if(!S.kira||EHKR)return;var g={},med={},vs=[];
-  SON.forEach(function(x){var r=x.r,m=r[F.net]||r[F.brut];if(!m||r[F.suph]||!D.mah[r[F.mah]])return;
+  SON.forEach(function(x){var r=x.r,m=(r[F.net]&&!r[F.nt])?r[F.net]:null;if(!m||r[F.suph]||!D.mah[r[F.mah]])return;
    var a=D.ilce[r[F.ilce]]+'|'+D.mah[r[F.mah]];(g[a]=g[a]||[]).push(r[F.fiyat]/m)});
   for(var a in g){if(g[a].length<KIRA_EN_AZ)continue;var s=g[a].sort(function(p,q){return p-q});med[a]=[s[Math.floor(s.length/2)],s.length];vs.push(med[a][0])}
   if(!vs.length){kiraLejant();return}
