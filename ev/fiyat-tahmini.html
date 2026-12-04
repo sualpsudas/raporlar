@@ -79,7 +79,9 @@ td:last-child,th:last-child{text-align:right}
 <p class="yerozet"><span class="yoz"></span><button type="button" data-git="1">Yeri değiştir</button></p>
 <div class="izgara">
 <label><span>Oda sayısı</span><select id="oda"></select></label>
-<label><span>Brüt m²</span><input id="m2" type="number" inputmode="numeric" min="25" max="400" value="90"></label>
+<label><span>Metrekare</span><input id="m2" type="number" inputmode="numeric" min="25" max="400" value="90"></label>
+<label><span>Ölçü</span><select id="olcu"><option value="n">Net m² (önerilen)</option><option value="b">Brüt m²</option></select></label>
+<p class="not" id="olcunot" style="grid-column:1/-1;margin:0">Model net m² ile çalışır (ilandaki "m² (Net)"). Yalnız brüt biliyorsan "Brüt m²" seç; net yaklaşık brüt × 0,85 alınır, bu küçük bir hata payı ekler.</p>
 <label><span>Bulunduğu kat</span><select id="kat"></select></label>
 <label><span>Binadaki kat sayısı</span><select id="binakat"></select></label>
 <label><span>Bina yaşı</span><select id="yas"></select></label>
@@ -106,7 +108,7 @@ td:last-child,th:last-child{text-align:right}
 <div id="etiketler"></div>
 <p id="yorum"></p>
 <h2 style="margin-top:14px">Çevredeki benzer ilanlar</h2>
-<table><thead><tr><th>Oda · m²</th><th>Uzaklık</th><th>İlan fiyatı</th></tr></thead><tbody id="emsal"></tbody></table>
+<table><thead><tr><th>Oda · net m²</th><th>Uzaklık</th><th>İlan fiyatı</th></tr></thead><tbody id="emsal"></tbody></table>
 <p class="not" style="margin-top:10px">Bu, ilan fiyatı tahminidir; gerçek satış bedeli değildir. Çevredeki ilanlara ve ev özelliklerine dayanır;
 iç tadilat, manzara, kat planı gibi ayrıntıları bilmez. Ortalama hata yaklaşık <span id="hata"></span>; bu konut için aralık dışına çıkma olasılığı yaklaşık %20.</p>
 <div class="ikili"><button class="ikinci" type="button" data-git="3">Ayrıntıları değiştir</button><button type="button" data-git="1">Yeni konum</button></div></section>
@@ -184,10 +186,11 @@ function tahmin(g){
  lo=Math.min(lo,p);hi=Math.max(hi,p);
  return {orta:Math.exp(p),alt:Math.exp(lo-M.q),ust:Math.exp(hi+M.q),f:f,vek:vek}}
 
+function netM2(){var v=+$('m2').value;return $('olcu').value==='b'?Math.round(v*0.85):v}
 function formdan(){
  var o=ODA[+$('oda').value],kt=KAT[+$('kat').value],ys=YAS[+$('yas').value];
  function sayi(id){var v=$(id).value;return v===''?NaN:+v}
- var g={m2:+$('m2').value,oda:o[1],salon:o[2],banyo:sayi('banyo'),kat_no:kt[1],bina_kat:sayi('binakat'),bina_yasi:ys[1],
+ var g={m2:netM2(),oda:o[1],salon:o[2],banyo:sayi('banyo'),kat_no:kt[1],bina_kat:sayi('binakat'),bina_yasi:ys[1],
   site:sayi('site'),asansor:sayi('asansor'),balkon:sayi('balkon'),lat:nokta.lat,lon:nokta.lng};
  KUTU.forEach(function(k){g[k[0]]=document.querySelector('[data-k="'+k[0]+'"]').checked?1:0});
  return g}
@@ -199,12 +202,12 @@ function goster(g,r){
  var a=r.alt,u=r.ust,w=u-a,sol=0,gen=100;$('cb').style.left=sol+'%';$('cb').style.width=gen+'%';
  $('cn').style.left=((r.orta-a)/w*100)+'%';
  var e=[],f=r.f,kisa=(u-a)/r.orta;
- e.push('<span class="etiket">m² fiyatı ~'+tl(yuvarla(r.orta/m2,1000))+' TL</span>');
+ e.push('<span class="etiket">net m² fiyatı ~'+tl(yuvarla(r.orta/m2,1000))+' TL</span>');
  var dusuk=f.k10_mesafe>400||f.r500_n<5;
  e.push('<span class="etiket'+(dusuk?' uyari':'')+'">'+(dusuk?'Çevrede az ilan: tahmin daha belirsiz':'Çevrede yeterli ilan var')+'</span>');
  if(kisa>0.7)e.push('<span class="etiket uyari">Aralık geniş</span>');
  $('etiketler').innerHTML=e.join('');
- $('yorum').textContent='Seçtiğin noktanın çevresindeki 10 ilanın ortanca m² fiyatı '+tl(yuvarla(Math.exp(f.k10_med),1000))+' TL; benzer oda ve büyüklükteki '+f.benzer_n+' ilan da hesaba katıldı.';
+ $('yorum').textContent='Seçtiğin noktanın çevresindeki 10 ilanın ortanca net m² fiyatı '+tl(yuvarla(Math.exp(f.k10_med),1000))+' TL; benzer oda ve büyüklükteki '+f.benzer_n+' ilan da hesaba katıldı.';
  var R=D.ref,idx=f.benzer_idx.length?f.benzer_idx.slice(0,5):f.kom.slice(0,5),h='';
  idx.forEach(function(i){var j=f.kom.indexOf(i),od=R.oda[i]/2;
   h+='<tr><td>'+(od===0.5?'1+0':(od|0)+'+1')+' · '+R.m2[i]+' m²</td><td>'+Math.round(f.dist[j])+' m</td><td>'+tl(yuvarla(Math.exp(R.lpm[i]/1e4)*R.m2[i],10000))+' TL</td></tr>'});
@@ -267,13 +270,13 @@ $('mahSec').addEventListener('change',function(){var i=$('ilceSec').value,a=this
 /* adimlar */
 function git(n){['a1','a2','a3','sonuc'].forEach(function(id,i){$(id).hidden=(i+1!==n)});
  [].forEach.call($('adim').children,function(li,i){li.className=(i+1===n)?'on':(i+1<n?'bit':'')});
- var oz=nokta?(nokta.ad+' · '+(+$('m2').value||'')+' m² · '+ODA[+$('oda').value][0]):'';
+ var oz=nokta?(nokta.ad+' · '+(netM2()||'')+' net m² · '+ODA[+$('oda').value][0]):'';
  [].forEach.call(document.querySelectorAll('.yoz'),function(e){e.textContent=oz});
  var h={1:'h1a',2:'h1b',3:'h1c',4:'h1d'}[n];if(n===1&&harita)setTimeout(function(){harita.invalidateSize()},50);
  window.scrollTo({top:0,behavior:'smooth'});$(h).focus({preventScroll:true})}
 [].forEach.call(document.querySelectorAll('[data-git]'),function(b){b.addEventListener('click',function(){git(+b.getAttribute('data-git'))})});
 $('ileri1').addEventListener('click',function(){if(nokta)git(2)});
-$('ileri2').addEventListener('click',function(){var m=$('m2'),v=+m.value;if(!(v>=25&&v<=400)){m.setCustomValidity('Brüt m² 25 ile 400 arasında olmalı.');m.reportValidity();return}m.setCustomValidity('');git(3)});
+$('ileri2').addEventListener('click',function(){var m=$('m2'),v=+m.value;if(!(v>=25&&v<=400)){m.setCustomValidity('Metrekare 25 ile 400 arasında olmalı.');m.reportValidity();return}m.setCustomValidity('');git(3)});
 $('m2').addEventListener('input',function(){this.setCustomValidity('')});
 
 var yuk=0;
